@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Data Service Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --primary-dark: #5568d3;
+            --success: #48bb78;
+            --warning: #ed8936;
+            --danger: #f56565;
+            --info: #4299e1;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            background: var(--bg-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #f7fafc;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-connected { background: var(--success); }
+        .status-disconnected { background: var(--danger); animation: none; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--bg-gradient);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-change.positive { color: var(--success); }
+        .stat-change.negative { color: var(--danger); }
+
+        .actions-bar {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tab-container {
+            margin-bottom: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            color: #718096;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f7fafc;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #4a5568;
+            border-bottom: 2px solid #e2e8f0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-success { background: #c6f6d5; color: #22543d; }
+        .badge-error { background: #fed7d7; color: #742a2a; }
+        .badge-warning { background: #feebc8; color: #7c2d12; }
+        .badge-info { background: #bee3f8; color: #2c5282; }
+
+        .quality-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .quality-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f56565 0%, #ed8936 33%, #48bb78 66%, #38a169 100%);
+            transition: width 0.3s;
+        }
+
+        .provider-badge {
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .provider-yahoo { background: #e6f3ff; color: #0066cc; }
+        .provider-alpha_vantage { background: #e6ffe6; color: #008000; }
+        .provider-polygon { background: #ffe6f0; color: #cc0066; }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-info { background: #bee3f8; color: #2c5282; }
+        .alert-warning { background: #feebc8; color: #7c2d12; }
+        .alert-success { background: #c6f6d5; color: #22543d; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .last-update {
+            text-align: right;
+            color: #718096;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>📊 Financial Data Service</h1>
+                <p style="color: #718096; margin-top: 5px;">Multi-provider data aggregation platform</p>
+            </div>
+            <div class="connection-status">
+                <div class="status-dot status-disconnected" id="statusDot"></div>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Active Stocks</div>
+                <div class="stat-value" id="totalStocks">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Data Points</div>
+                <div class="stat-value" id="totalDataPoints">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Quality Score</div>
+                <div class="stat-value" id="qualityScore">-</div>
+                <div class="quality-bar" style="margin-top: 10px;">
+                    <div class="quality-fill" id="qualityBar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Downloads (24h)</div>
+                <div class="stat-value" id="recentDownloads">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Database Size</div>
+                <div class="stat-value" id="dbSize">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Active Alerts</div>
+                <div class="stat-value" id="activeAlerts">-</div>
+            </div>
+        </div>
+
+        <div class="actions-bar">
+            <button class="btn btn-primary" onclick="openAddStockModal()">
+                ➕ Add Stock
+            </button>
+            <button class="btn btn-success" onclick="downloadAll()">
+                ⬇️ Download All
+            </button>
+            <button class="btn btn-outline" onclick="refreshData()">
+                🔄 Refresh
+            </button>
+            <button class="btn btn-outline" onclick="window.open('/docs', '_blank')">
+                📚 API Docs
+            </button>
+            <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+                <span style="font-size: 12px; color: #718096;">Providers:</span>
+                <div id="providerBadges"></div>
+            </div>
+        </div>
+
+        <div class="grid-2col">
+            <div class="section">
+                <h2>📈 Stock Status</h2>
+                <div class="tab-container">
+                    <div class="tabs">
+                        <button class="tab active" onclick="switchTab('stocks')">All Stocks</button>
+                        <button class="tab" onclick="switchTab('providers')">By Provider</button>
+                        <button class="tab" onclick="switchTab('intervals')">By Interval</button>
+                    </div>
+                    <div class="tab-content active" id="stocks-tab">
+                        <div id="stocksTable" class="loading">
+                            <div class="spinner"></div>
+                            <p>Loading stocks...</p>
+                        </div>
+                    </div>
+                    <div class="tab-content" id="providers-tab">
+                        <div class="chart-container">
+                            <canvas id="providerChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="tab-content" id="intervals-tab">
+                        <div class="chart-container">
+                            <canvas id="intervalChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="last-update">Last updated: <span id="lastUpdate">-</span></div>
+            </div>
+
+            <div>
+                <div class="section" style="margin-bottom: 20px;">
+                    <h2>📊 Quality Metrics</h2>
+                    <div class="chart-container" style="height: 200px;">
+                        <canvas id="qualityChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>🔔 Recent Alerts</h2>
+                    <div id="alertsList"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📝 Download Logs</h2>
+            <div id="logsTable" class="loading">
+                <div class="spinner"></div>
+                <p>Loading logs...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Stock Modal -->
+    <div class="modal" id="addStockModal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Add New Stock</h2>
+            <form id="addStockForm">
+                <div class="form-group">
+                    <label>Symbol *</label>
+                    <input type="text" id="symbolInput" placeholder="e.g., AAPL" required>
+                </div>
+                <div class="form-group">
+                    <label>Name (Optional)</label>
+                    <input type="text" id="nameInput" placeholder="e.g., Apple Inc.">
+                </div>
+                <div class="form-group">
+                    <label>Preferred Provider</label>
+                    <select id="providerInput">
+                        <option value="">Auto (fallback)</option>
+                        <option value="yahoo">Yahoo Finance</option>
+                        <option value="alpha_vantage">Alpha Vantage</option>
+                        <option value="polygon">Polygon.io</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-outline" onclick="closeAddStockModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Stock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let providerChart = null;
+        let intervalChart = null;
+        let qualityChart = null;
+        let currentTab = 'stocks';
+
+        // WebSocket Connection
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+            ws.onopen = () => {
+                document.getElementById('statusDot').className = 'status-dot status-connected';
+                document.getElementById('statusText').textContent = 'Connected';
+                ws.send('ping');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                updateStats(data);
+            };
+
+            ws.onclose = () => {
+                document.getElementById('statusDot').className = 'status-dot status-disconnected';
+                document.getElementById('statusText').textContent = 'Disconnected';
+                setTimeout(connectWebSocket, 5000);
+            };
+        }
+
+        function updateStats(stats) {
+            document.getElementById('totalStocks').textContent = stats.total_active_stocks || 0;
+            document.getElementById('totalDataPoints').textContent =
+                Object.values(stats.data_points_by_interval || {}).reduce((a, b) => a + b, 0).toLocaleString();
+
+            const quality = stats.average_quality_score || 0;
+            document.getElementById('qualityScore').textContent = (quality * 100).toFixed(1) + '%';
+            document.getElementById('qualityBar').style.width = (quality * 100) + '%';
+
+            document.getElementById('recentDownloads').textContent = stats.recent_downloads_24h || 0;
+            document.getElementById('dbSize').textContent = (stats.database_size_mb || 0) + ' MB';
+            document.getElementById('activeAlerts').textContent = stats.active_alerts || 0;
+
+            // Update provider badges
+            if (stats.available_providers) {
+                const badges = stats.available_providers.map(p =>
+                    `<span class="provider-badge provider-${p}">${p}</span>`
+                ).join(' ');
+                document.getElementById('providerBadges').innerHTML = badges;
+            }
+
+            // Update charts
+            updateCharts(stats);
+        }
+
+        function updateCharts(stats) {
+            // Provider chart
+            if (stats.data_by_provider && currentTab === 'providers') {
+                const ctx = document.getElementById('providerChart');
+                if (providerChart) providerChart.destroy();
+                providerChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(stats.data_by_provider),
+                        datasets: [{
+                            data: Object.values(stats.data_by_provider),
+                            backgroundColor: ['#667eea', '#48bb78', '#ed8936', '#4299e1']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            }
+
+            // Interval chart
+            if (stats.data_points_by_interval && currentTab === 'intervals') {
+                const ctx = document.getElementById('intervalChart');
+                if (intervalChart) intervalChart.destroy();
+                intervalChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(stats.data_points_by_interval),
+                        datasets: [{
+                            label: 'Data Points',
+                            data: Object.values(stats.data_points_by_interval),
+                            backgroundColor: '#667eea'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        async function fetchStockStatus() {
+            try {
+                const response = await fetch('/api/stocks');
+                const data = await response.json();
+
+                const tableHtml = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Name</th>
+                                <th>Provider</th>
+                                <th>Intervals</th>
+                                <th>Data Points</th>
+                                <th>Quality</th>
+                                <th>Last Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.stocks.map(stock => `
+                                <tr>
+                                    <td><strong>${stock.symbol}</strong></td>
+                                    <td>${stock.name || '-'}</td>
+                                    <td><span class="provider-badge provider-${stock.preferred_provider || 'yahoo'}">${stock.preferred_provider || 'auto'}</span></td>
+                                    <td>${stock.intervals_available || 0}</td>
+                                    <td>${(stock.minute_data_points + stock.daily_data_points).toLocaleString()}</td>
+                                    <td>
+                                        <div class="quality-bar">
+                                            <div class="quality-fill" style="width: ${(stock.avg_quality * 100) || 0}%"></div>
+                                        </div>
+                                    </td>
+                                    <td>${stock.last_date ? new Date(stock.last_date).toLocaleDateString() : '-'}</td>
+                                    <td>
+                                        <button class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;"
+                                                onclick="downloadStock('${stock.symbol}')">⬇️</button>
+                                        <button class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;"
+                                                onclick="exportStock('${stock.symbol}')">📤</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+
+                document.getElementById('stocksTable').innerHTML = tableHtml;
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Error fetching stocks:', error);
+            }
+        }
+
+        async function fetchLogs() {
+            try {
+                const response = await fetch('/api/logs?limit=20');
+                const data = await response.json();
+
+                const tableHtml = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Symbol</th>
+                                <th>Provider</th>
+                                <th>Interval</th>
+                                <th>Status</th>
+                                <th>Records</th>
+                                <th>Duration</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.logs.map(log => `
+                                <tr>
+                                    <td>${new Date(log.timestamp).toLocaleTimeString()}</td>
+                                    <td><strong>${log.symbol}</strong></td>
+                                    <td><span class="provider-badge provider-${log.provider || 'unknown'}">${log.provider || '-'}</span></td>
+                                    <td>${log.interval || '-'}</td>
+                                    <td><span class="badge badge-${log.status === 'SUCCESS' ? 'success' : log.status === 'ERROR' ? 'error' : 'warning'}">${log.status}</span></td>
+                                    <td>${(log.records_downloaded || 0).toLocaleString()}</td>
+                                    <td>${log.duration_seconds ? log.duration_seconds.toFixed(2) + 's' : '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+
+                document.getElementById('logsTable').innerHTML = tableHtml;
+            } catch (error) {
+                console.error('Error fetching logs:', error);
+            }
+        }
+
+        async function downloadStock(symbol) {
+            try {
+                await fetch(`/api/stocks/${symbol}/download`, { method: 'POST' });
+                alert(`Download queued for ${symbol}`);
+                setTimeout(refreshData, 2000);
+            } catch (error) {
+                alert('Error downloading stock');
+            }
+        }
+
+        async function exportStock(symbol) {
+            window.open(`/api/stocks/${symbol}/export?format=csv`, '_blank');
+        }
+
+        async function downloadAll() {
+            if (confirm('Download all active stocks?')) {
+                try {
+                    await fetch('/download/all', { method: 'POST' });
+                    alert('Download queued for all stocks');
+                    setTimeout(refreshData, 2000);
+                } catch (error) {
+                    alert('Error downloading stocks');
+                }
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(`${tab}-tab`).classList.add('active');
+
+            if (tab !== 'stocks') {
+                fetch('/api/statistics').then(r => r.json()).then(updateCharts);
+            }
+        }
+
+        function openAddStockModal() {
+            document.getElementById('addStockModal').classList.add('active');
+        }
+
+        function closeAddStockModal() {
+            document.getElementById('addStockModal').classList.remove('active');
+            document.getElementById('addStockForm').reset();
+        }
+
+        document.getElementById('addStockForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const symbol = document.getElementById('symbolInput').value.toUpperCase();
+            const name = document.getElementById('nameInput').value;
+            const provider = document.getElementById('providerInput').value;
+
+            try {
+                const response = await fetch('/api/stocks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol, name, preferred_provider: provider || null })
+                });
+
+                if (response.ok) {
+                    alert(`Stock ${symbol} added successfully`);
+                    closeAddStockModal();
+                    setTimeout(refreshData, 2000);
+                } else {
+                    alert('Error adding stock');
+                }
+            } catch (error) {
+                alert('Error adding stock');
+            }
+        });
+
+        async function refreshData() {
+            await Promise.all([fetchStockStatus(), fetchLogs()]);
+        }
+
+        // Initialize
+        connectWebSocket();
+        refreshData();
+        setInterval(refreshData, 30000);
+    </script>
+</body>
+</html>
